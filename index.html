@@ -302,7 +302,7 @@ footer.foot { max-width: 1080px; margin: 8px auto 0; padding: 0 16px 24px; color
 .home-hello { margin: 6px 0 18px; }
 .home-hello h2 { font-size: 1.8rem; margin: 0; }
 .home-cards { display: grid; gap: 16px; }
-@media (min-width: 761px) { .home-cards { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 761px) { .home-cards { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); } }
 .home-card {
   display: block; width: 100%; text-align: left; cursor: pointer; border: 0; border-radius: 24px; padding: 22px;
   color: var(--text); background: linear-gradient(135deg, var(--hero-a), var(--hero-b)); box-shadow: var(--shadow);
@@ -316,6 +316,27 @@ footer.foot { max-width: 1080px; margin: 8px auto 0; padding: 0 16px 24px; color
 .home-card .hc-icon { width: 52px; height: 52px; border-radius: 16px; background: var(--surface); display: grid; place-items: center; margin-bottom: 12px; }
 .home-card h3 { font-size: 1.5rem; margin: 0 0 6px; }
 .home-card .hc-big { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+.home-card.pf, .pf-hero { background: linear-gradient(135deg, #e3f7ec, #b9ead0); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .home-card.pf, :root:not([data-theme="light"]) .pf-hero { background: linear-gradient(135deg, #173322, #1f4a33); } }
+:root[data-theme="dark"] .home-card.pf, :root[data-theme="dark"] .pf-hero { background: linear-gradient(135deg, #173322, #1f4a33); }
+.pf-up { color: #0a8a1f; } .pf-down { color: var(--critical); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pf-up { color: #5fd47a; } }
+:root[data-theme="dark"] .pf-up { color: #5fd47a; }
+.pf-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid var(--border); align-items: center; }
+.pf-row:last-child { border-bottom: 0; }
+.pf-row .nm { font-weight: 600; }
+.pf-row .r { text-align: right; }
+.pf-acts { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+.pf-alloc { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: var(--track); margin: 14px 0 8px; }
+.pf-alloc i { display: block; height: 100%; }
+.pf-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 4px; }
+.pf-chip { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 6px 12px; min-height: 36px; cursor: pointer; font-size: .875rem; }
+.pf-chip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.pf-tl { border-left: 2px solid var(--border); padding: 0 0 16px 14px; position: relative; }
+.pf-tl::before { content: ""; position: absolute; left: -6px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--dot, var(--text-2)); }
+.pf-why { font-style: italic; margin: 4px 0 0; }
+.pf-sum { background: var(--surface-2); border-radius: 12px; padding: 10px 12px; margin-top: 12px; font-size: .95rem; }
+.pf-err { color: var(--critical); font-size: .875rem; min-height: 1.2em; margin-top: 6px; }
 .home-card .hc-go { position: absolute; right: 18px; top: 20px; width: 40px; height: 40px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; color: var(--accent-strong); }
 .home-card .progress { margin: 12px 0 8px; height: 12px; }
 .home-card .hc-line { font-size: .92rem; margin-top: 6px; }
@@ -416,6 +437,8 @@ textarea { resize: vertical; min-height: 90px; line-height: 1.4; }
   </form>
 </dialog>
 
+<dialog id="pf-dialog" aria-label="Portefeuille"></dialog>
+
 <input type="file" id="csv-input" accept=".csv,.txt,text/csv,text/plain,text/comma-separated-values,application/vnd.ms-excel" hidden>
 <input type="file" id="backup-input" accept=".json,application/json" hidden>
 
@@ -508,6 +531,7 @@ function defaultState() {
     demo: false,
     jobs: [],                          // candidatures de stage
     jobSettings: { followUpDays: 10 }, // relance après X jours sans réponse
+    pf: { settings: { capital: 5000, fee: 2, start: "2026-12-11" }, tx: [], notes: [], prices: {}, custom: [] }, // portefeuille virtuel
   };
 }
 // complète une sauvegarde ancienne avec les champs ajoutés depuis
@@ -517,6 +541,7 @@ function hydrate(s) {
     settings: Object.assign(d.settings, s.settings || {}),
     jobs: Array.isArray(s.jobs) ? s.jobs : [],
     jobSettings: Object.assign(d.jobSettings, s.jobSettings || {}),
+    pf: Object.assign(d.pf, s.pf || {}, { settings: Object.assign(d.pf.settings, (s.pf || {}).settings || {}) }),
   });
 }
 function load() {
@@ -1031,8 +1056,9 @@ function viewSettings() {
       </div>
     </section>
 
+${pfSettingsCard()}
     <section class="card" aria-labelledby="h-data">
-      <header><h2 id="h-data">Mes données (épargne + candidatures)</h2></header>
+      <header><h2 id="h-data">Mes données (épargne, candidatures, bourse)</h2></header>
       <p class="small">Tout est enregistré <b>uniquement dans ce navigateur</b>, sur cet appareil. Rien n'est envoyé sur internet. Pour ne rien perdre (changement de téléphone, nettoyage du navigateur…), télécharge une sauvegarde une fois par mois et range-la dans iCloud Drive ou sur ton ordinateur.</p>
       <p class="small muted">${state.lastBackup ? `Dernière sauvegarde : ${new Date(state.lastBackup).toLocaleDateString("fr-BE")}` : "Aucune sauvegarde pour l'instant."}${storageOk ? "" : " · ⚠️ l'enregistrement automatique ne fonctionne pas ici."}</p>
       <div class="row" style="margin-top:10px">
@@ -1277,7 +1303,7 @@ function loadJobsDemo() {
 
 /* ---------- Écran d'accueil ---------- */
 function viewHome() {
-  const s = state.settings, S = status(), J = jobStats();
+  const s = state.settings, S = status(), J = jobStats(), PF = pfCompute();
   const h = new Date().getHours();
   const hasSav = S.entries.length > 0;
   const savLine = !hasSav ? `Ton suivi commence en ${mLabel(s.start)}.`
@@ -1293,7 +1319,7 @@ function viewHome() {
   if (J.due.length > 3) todos.push([`… et ${J.due.length - 3} autre(s) relance(s)`, "go-jobs-due", "Voir"]);
   if (J.todo) todos.push([`${J.todo} candidature${J.todo > 1 ? "s" : ""} à envoyer`, "go-jobs-todo", "Voir"]);
   const lb = state.lastBackup ? new Date(state.lastBackup) : null;
-  const hasData = state.transactions.length || hasSav || state.jobs.some(j => !j.demo);
+  const hasData = state.transactions.length || hasSav || state.jobs.some(j => !j.demo) || state.pf.tx.length;
   if (hasData && (!lb || (Date.now() - lb) / 864e5 > 35)) todos.push(["Sauvegarder tes données", "export", "Sauvegarder"]);
   return `
   <div class="home-hello"><h2 class="display">${h >= 18 || h < 5 ? "Bonsoir" : "Bonjour"} 🌸</h2><p class="muted" style="margin:4px 0 0">Que veux-tu suivre aujourd'hui ?</p></div>
@@ -1315,6 +1341,14 @@ function viewHome() {
       <div class="hc-line">en cours${J.todo ? ` · ${J.todo} à envoyer` : ""}${J.interviews ? ` · ${J.interviews} entretien${J.interviews > 1 ? "s" : ""}` : ""}</div>
       <div class="hc-line" style="margin-top:12px">${J.due.length ? `🔔 <b>${J.due.length} relance${J.due.length > 1 ? "s" : ""}</b> à faire` : J.total ? "Aucune relance à faire" : "Ajoute ta première candidature"}</div>
     </button>
+    <button class="home-card pf" data-action="open-pf">
+      <span class="hc-go" aria-hidden="true">→</span>
+      <span class="hc-icon" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--good)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span>
+      <h3 class="display">Bourse</h3>
+      <div class="hc-big num">${eur(PF.total)}</div>
+      <div class="hc-line">portefeuille virtuel · <b class="${pfCls(PF.perf)}">${state.pf.tx.length ? pfPc(PF.perfp) : "départ " + eur(PF.cap)}</b></div>
+      <div class="hc-line" style="margin-top:12px">${PF.open.length ? `${PF.open.length} position${PF.open.length > 1 ? "s" : ""} · ${eur(PF.cash)} de cash` : "Fais ton premier achat"}</div>
+    </button>
   </div>
   ${todos.length ? `<section class="card" style="margin-top:16px" aria-labelledby="h-todo"><header><h2 id="h-todo">À faire</h2></header><ul class="todo-list">${todos.map(t => `<li><span>${esc(t[0])}</span><button class="btn small secondary" data-action="${t[1]}">${esc(t[2])}</button></li>`).join("")}</ul></section>` : ""}`;
 }
@@ -1324,7 +1358,295 @@ function exportJobsCSV() {
   download(`candidatures-${stamp()}.csv`, "﻿" + [head, ...rows].map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n"), "text/csv");
 }
 
-const VIEWS = { home: viewHome, dash: viewDash, update: viewUpdate, spend: viewSpend, jobs: viewJobs, settings: viewSettings };
+/* ---------- Bourse : portefeuille virtuel (jeu boursier) ---------- */
+// Argent fictif. Tu cherches toi-même les cours et tu les saisis : l'appli calcule le reste.
+const PF_CAT = [
+// ETF : ticker, nom, catégorie, bourse, ISIN / description
+["IWDA","iShares Core MSCI World (Acc)","ETF","Euronext Amsterdam","IE00B4L5Y983 · ~1 400 grandes entreprises des pays développés"],
+["VWCE","Vanguard FTSE All-World (Acc)","ETF","Xetra","IE00BK5BQT80 · monde entier, émergents inclus"],
+["SPYI","SPDR MSCI ACWI IMI (Acc)","ETF","Xetra","IE00B3YLTY66 · monde entier, petites capitalisations incluses"],
+["XDWD","Xtrackers MSCI World (Acc)","ETF","Xetra","IE00BJ0KDQ92 · pays développés"],
+["CW8","Amundi MSCI World (Acc)","ETF","Euronext Paris","LU1681043599 · pays développés"],
+["SXR8","iShares Core S&P 500 (Acc)","ETF","Xetra","IE00B5BMR087 · 500 grandes entreprises américaines"],
+["VUSA","Vanguard S&P 500 (Dist)","ETF","Euronext Amsterdam","IE00B3XXRP09 · S&P 500, verse des dividendes"],
+["SXRV","iShares Nasdaq 100 (Acc)","ETF","Xetra","IE00B53SZB19 · 100 grandes valeurs du Nasdaq, très tech"],
+["IMAE","iShares Core MSCI Europe (Acc)","ETF","Euronext Amsterdam","IE00B4K48X80 · grandes entreprises européennes"],
+["MEUD","Amundi Stoxx Europe 600 (Acc)","ETF","Euronext Paris","LU0908500753 · 600 entreprises européennes"],
+["CSX5","iShares Core EURO STOXX 50 (Acc)","ETF","Euronext Amsterdam","IE00B53L3W79 · 50 géants de la zone euro"],
+["CAC","Amundi CAC 40 (Dist)","ETF","Euronext Paris","FR0007052782 · les 40 plus grosses valeurs françaises"],
+["IS3N","iShares Core MSCI EM IMI (Acc)","ETF","Xetra","IE00BKM4GZ66 · marchés émergents (Chine, Inde, Taïwan…)"],
+["IUSN","iShares MSCI World Small Cap (Acc)","ETF","Xetra","IE00BF4RFH31 · petites entreprises des pays développés"],
+["XAIX","Xtrackers AI & Big Data (Acc)","ETF","Xetra","IE00BGV5VN51 · intelligence artificielle et données"],
+["VVSM","VanEck Semiconductor (Acc)","ETF","Xetra","IE00BMC38736 · fabricants de puces"],
+["IQQH","iShares Global Clean Energy (Dist)","ETF","Xetra","IE00B1XNHC34 · énergies renouvelables"],
+["PPFB","iShares Physical Gold ETC","ETF","Xetra","IE00B4ND3602 · or physique"],
+["AGGH","iShares Core Global Aggregate Bond EUR Hedged (Acc)","ETF","Plusieurs bourses","IE00BDBRDM35 · obligations mondiales, couvertes en euro"],
+// Belgique
+["ABI","AB InBev","Belgique","Euronext Bruxelles","Bière"],["ACKB","Ackermans & van Haaren","Belgique","Euronext Bruxelles","Holding"],["AED","Aedifica","Belgique","Euronext Bruxelles","Immobilier de santé"],["AGS","Ageas","Belgique","Euronext Bruxelles","Assurance"],["ARGX","argenx","Belgique","Euronext Bruxelles","Biotech"],["AZE","Azelis","Belgique","Euronext Bruxelles","Distribution chimie"],["BEKB","Bekaert","Belgique","Euronext Bruxelles","Fils d'acier"],["BPOST","bpost","Belgique","Euronext Bruxelles","Poste et colis"],["COFB","Cofinimmo","Belgique","Euronext Bruxelles","Immobilier"],["COLR","Colruyt","Belgique","Euronext Bruxelles","Supermarchés"],["DIE","D'Ieteren","Belgique","Euronext Bruxelles","Auto, Carglass"],["ELI","Elia Group","Belgique","Euronext Bruxelles","Réseau électrique"],["GBLB","GBL","Belgique","Euronext Bruxelles","Holding"],["KBC","KBC Group","Belgique","Euronext Bruxelles","Banque"],["LOTB","Lotus Bakeries","Belgique","Euronext Bruxelles","Biscoff"],["MELE","Melexis","Belgique","Euronext Bruxelles","Puces auto"],["PROX","Proximus","Belgique","Euronext Bruxelles","Télécoms"],["SOF","Sofina","Belgique","Euronext Bruxelles","Holding"],["SOLB","Solvay","Belgique","Euronext Bruxelles","Chimie"],["SYENS","Syensqo","Belgique","Euronext Bruxelles","Matériaux"],["UCB","UCB","Belgique","Euronext Bruxelles","Pharma"],["UMI","Umicore","Belgique","Euronext Bruxelles","Métaux, batteries"],["WDP","WDP","Belgique","Euronext Bruxelles","Entrepôts"],
+// France
+["AC","Accor","France","Euronext Paris","Hôtels"],["AI","Air Liquide","France","Euronext Paris","Gaz industriels"],["AIR","Airbus","France","Euronext Paris","Avions"],["MT","ArcelorMittal","France","Euronext Paris","Acier"],["CS","AXA","France","Euronext Paris","Assurance"],["BNP","BNP Paribas","France","Euronext Paris","Banque"],["EN","Bouygues","France","Euronext Paris","BTP, télécoms"],["BVI","Bureau Veritas","France","Euronext Paris","Contrôle qualité"],["CAP","Capgemini","France","Euronext Paris","Conseil IT"],["CA","Carrefour","France","Euronext Paris","Supermarchés"],["ACA","Crédit Agricole","France","Euronext Paris","Banque"],["BN","Danone","France","Euronext Paris","Alimentation"],["DSY","Dassault Systèmes","France","Euronext Paris","Logiciels"],["EDEN","Edenred","France","Euronext Paris","Titres-repas"],["ENGI","Engie","France","Euronext Paris","Énergie"],["EL","EssilorLuxottica","France","Euronext Paris","Lunettes"],["ERF","Eurofins Scientific","France","Euronext Paris","Laboratoires"],["ENX","Euronext","France","Euronext Paris","Bourses"],["RMS","Hermès","France","Euronext Paris","Luxe"],["KER","Kering","France","Euronext Paris","Luxe (Gucci)"],["OR","L'Oréal","France","Euronext Paris","Cosmétiques"],["LR","Legrand","France","Euronext Paris","Matériel électrique"],["MC","LVMH","France","Euronext Paris","Luxe"],["ML","Michelin","France","Euronext Paris","Pneus"],["ORA","Orange","France","Euronext Paris","Télécoms"],["RI","Pernod Ricard","France","Euronext Paris","Spiritueux"],["PUB","Publicis","France","Euronext Paris","Publicité"],["RNO","Renault","France","Euronext Paris","Automobile"],["SAF","Safran","France","Euronext Paris","Moteurs d'avion"],["SGO","Saint-Gobain","France","Euronext Paris","Matériaux"],["SAN","Sanofi","France","Euronext Paris","Pharma"],["SU","Schneider Electric","France","Euronext Paris","Électricité"],["GLE","Société Générale","France","Euronext Paris","Banque"],["STLAP","Stellantis","France","Euronext Paris","Automobile"],["STMPA","STMicroelectronics","France","Euronext Paris","Puces"],["TEP","Teleperformance","France","Euronext Paris","Centres d'appel"],["HO","Thales","France","Euronext Paris","Défense"],["TTE","TotalEnergies","France","Euronext Paris","Pétrole, énergie"],["URW","Unibail-Rodamco-Westfield","France","Euronext Paris","Centres commerciaux"],["VIE","Veolia","France","Euronext Paris","Eau, déchets"],["DG","Vinci","France","Euronext Paris","Autoroutes, BTP"],
+// Espagne
+["ITX","Inditex (Zara)","Espagne","Bolsa de Madrid","Mode"],["SAN.MC","Banco Santander","Espagne","Bolsa de Madrid","Banque"],["BBVA","BBVA","Espagne","Bolsa de Madrid","Banque"],["CABK","CaixaBank","Espagne","Bolsa de Madrid","Banque"],["IBE","Iberdrola","Espagne","Bolsa de Madrid","Électricité"],["TEF","Telefónica","Espagne","Bolsa de Madrid","Télécoms"],["AMS","Amadeus","Espagne","Bolsa de Madrid","Réservation de voyages"],["REP","Repsol","Espagne","Bolsa de Madrid","Pétrole"],["AENA","Aena","Espagne","Bolsa de Madrid","Aéroports"],["ELE","Endesa","Espagne","Bolsa de Madrid","Électricité"],
+// Europe
+["ASML","ASML","Europe","Euronext Amsterdam","Machines à puces"],["ADYEN","Adyen","Europe","Euronext Amsterdam","Paiements"],["INGA","ING Group","Europe","Euronext Amsterdam","Banque"],["HEIA","Heineken","Europe","Euronext Amsterdam","Bière"],["AD","Ahold Delhaize","Europe","Euronext Amsterdam","Supermarchés"],["PRX","Prosus","Europe","Euronext Amsterdam","Tech, participation Tencent"],["SHELL","Shell","Europe","Euronext Amsterdam","Pétrole"],["SAP","SAP","Europe","Xetra","Logiciels"],["SIE","Siemens","Europe","Xetra","Industrie"],["ALV","Allianz","Europe","Xetra","Assurance"],["RHM","Rheinmetall","Europe","Xetra","Défense"],["RACE","Ferrari","Europe","Borsa Italiana","Voitures de luxe"],["UCG","UniCredit","Europe","Borsa Italiana","Banque"],["NESN","Nestlé","Europe","SIX Zurich (CHF)","Alimentation"],["NOVO-B","Novo Nordisk","Europe","Copenhague (DKK)","Pharma, Ozempic"],
+// États-Unis
+["AAPL","Apple","USA","Nasdaq (USD)","iPhone"],["MSFT","Microsoft","USA","Nasdaq (USD)","Logiciels, cloud"],["NVDA","Nvidia","USA","Nasdaq (USD)","Puces IA"],["GOOGL","Alphabet (Google)","USA","Nasdaq (USD)","Recherche, pub"],["AMZN","Amazon","USA","Nasdaq (USD)","E-commerce, cloud"],["META","Meta","USA","Nasdaq (USD)","Facebook, Instagram"],["TSLA","Tesla","USA","Nasdaq (USD)","Voitures électriques"],["AVGO","Broadcom","USA","Nasdaq (USD)","Puces"],["AMD","AMD","USA","Nasdaq (USD)","Puces"],["NFLX","Netflix","USA","Nasdaq (USD)","Streaming"],["COST","Costco","USA","Nasdaq (USD)","Supermarchés"],["PEP","PepsiCo","USA","Nasdaq (USD)","Boissons, snacks"],["PLTR","Palantir","USA","Nasdaq (USD)","Logiciels de données"],["BRK.B","Berkshire Hathaway B","USA","NYSE (USD)","Holding de Warren Buffett"],["JPM","JPMorgan Chase","USA","NYSE (USD)","Banque"],["V","Visa","USA","NYSE (USD)","Paiements"],["MA","Mastercard","USA","NYSE (USD)","Paiements"],["KO","Coca-Cola","USA","NYSE (USD)","Boissons"],["MCD","McDonald's","USA","NYSE (USD)","Restauration"],["NKE","Nike","USA","NYSE (USD)","Sport"],["DIS","Disney","USA","NYSE (USD)","Divertissement"],["WMT","Walmart","USA","NYSE (USD)","Supermarchés"],["LLY","Eli Lilly","USA","NYSE (USD)","Pharma"],["JNJ","Johnson & Johnson","USA","NYSE (USD)","Santé"],["XOM","ExxonMobil","USA","NYSE (USD)","Pétrole"]
+];
+const PF_CATS = ["Tous", "ETF", "Belgique", "France", "Espagne", "Europe", "USA", "Mes ajouts"];
+const PF_COLS = ["var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)", "var(--c5)", "var(--c6)", "var(--c7)", "var(--c8)"];
+let pfCat = "Tous", pfQuery = "";
+const pfToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const pfDate = s => { if (!s) return ""; const [y, m, d] = s.split("-"); return `${d}/${m}/${y}`; };
+const pfSg = n => (n > 0.004 ? "+" : "") + eur2(n);
+const pfPc = n => (n > 0.00004 ? "+" : "") + (n * 100).toLocaleString("fr-BE", { maximumFractionDigits: 2 }) + " %";
+const pfCls = n => n > 0.004 ? "pf-up" : n < -0.004 ? "pf-down" : "";
+const pfQty = q => (+(+q).toFixed(4)).toLocaleString("fr-BE");
+const pfId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pfInst = () => [...PF_CAT, ...state.pf.custom.map(c => [c.t, c.n, "Mes ajouts", c.p || "", ""])];
+const pfFind = t => pfInst().find(i => i[0] === t);
+
+function pfCompute() {
+  const P = state.pf, cap = +P.settings.capital || 5000;
+  let cash = cap, real = 0, fees = 0; const pos = {};
+  const tx = [...P.tx].sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.created - b.created);
+  for (const x of tx) {
+    const p = pos[x.t] || (pos[x.t] = { t: x.t, n: x.n, qty: 0, cost: 0, real: 0, last: null });
+    const q = +x.qty, pr = +x.price, f = +x.fee || 0; fees += f;
+    if (x.type === "buy") { cash -= q * pr + f; p.qty += q; p.cost += q * pr + f; }
+    else {
+      const avg = p.qty > 0 ? p.cost / p.qty : 0;
+      cash += q * pr - f; const r = q * pr - f - avg * q; p.real += r; real += r;
+      p.cost -= avg * q; p.qty -= q; if (p.qty < 1e-9) { p.qty = 0; p.cost = 0; }
+    }
+    p.last = { price: pr, date: x.date, ts: x.created };
+  }
+  const list = Object.values(pos); let inv = 0;
+  for (const p of list) {
+    const d = P.prices[p.t];
+    if (d && (!p.last || d.date > p.last.date || (d.date === p.last.date && d.ts > p.last.ts))) p.last = { price: +d.price, date: d.date, ts: d.ts };
+    p.val = p.qty * (p.last ? p.last.price : 0); p.pl = p.val - p.cost; p.plp = p.cost > 0 ? p.pl / p.cost : 0; inv += p.val;
+  }
+  const total = cash + inv;
+  return { cap, cash, inv, total, perf: total - cap, perfp: (total - cap) / cap, real, fees,
+    open: list.filter(p => p.qty > 0).sort((a, b) => b.val - a.val), closed: list.filter(p => p.qty === 0) };
+}
+
+function viewPf() {
+  const P = state.pf, c = pfCompute();
+  const parts = [...c.open.map((p, i) => ({ n: p.n, v: p.val, col: PF_COLS[i % PF_COLS.length] })), { n: "Cash", v: Math.max(c.cash, 0), col: "var(--surface)" }];
+  const tv = sum(parts.map(p => p.v)) || 1;
+  return `
+  <div class="grid">
+    <section class="card hero pf-hero" aria-labelledby="h-pf">
+      <h2 id="h-pf" class="muted" style="font-size:1rem">Mon portefeuille virtuel · départ ${eur(c.cap)} le ${pfDate(P.settings.start)}</h2>
+      <div class="amount display num">${eur2(c.total)}</div>
+      <div class="of"><b class="${pfCls(c.perf)}">${P.tx.length ? `${pfSg(c.perf)} (${pfPc(c.perfp)})` : "Prête pour ton premier achat"}</b>${P.tx.length ? " depuis le début" : ""}</div>
+      <div class="pf-alloc" aria-hidden="true">${parts.map(p => `<i style="width:${(p.v / tv * 100).toFixed(2)}%;background:${p.col}"></i>`).join("")}</div>
+      <ul class="legend">${parts.filter(p => p.v > 0).map(p => `<li><span class="sw" style="background:${p.col};border:1px solid var(--border)"></span>${esc(p.n)} ${Math.round(p.v / tv * 100)} %</li>`).join("")}</ul>
+      <div class="hero-stats">
+        <div><span class="muted small">Cash disponible</span><b class="num">${eur2(c.cash)}</b></div>
+        <div><span class="muted small">Investi (valeur)</span><b class="num">${eur2(c.inv)}</b></div>
+        <div><span class="muted small">Gains réalisés</span><b class="num ${pfCls(c.real)}">${pfSg(c.real)}</b></div>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="h-pos">
+      <header><h2 id="h-pos">Mes positions</h2><button class="btn small secondary" data-action="pf-copy">Copier pour le bilan avec Claude</button></header>
+      ${c.open.length ? c.open.map(p => `<div class="pf-row">
+        <div><div class="nm">${esc(p.n)}</div><div class="small muted">${esc(p.t)} · ${pfQty(p.qty)} part(s) · PRU ${eur2(p.cost / p.qty)}</div>
+        <div class="small muted">Dernier cours saisi : ${eur2(p.last.price)} le ${pfDate(p.last.date)}</div></div>
+        <div class="r"><div class="num" style="font-weight:700">${eur2(p.val)}</div><div class="small num ${pfCls(p.pl)}">${pfSg(p.pl)} · ${pfPc(p.plp)}</div></div>
+        <div class="pf-acts"><button class="btn small ghost" data-action="pf-price" data-t="${esc(p.t)}">Mettre à jour le cours</button><button class="btn small ghost" data-action="pf-buy" data-t="${esc(p.t)}">Acheter plus</button><button class="btn small ghost" data-action="pf-sell" data-t="${esc(p.t)}">Vendre</button></div>
+      </div>`).join("") : `<div class="empty"><p>Aucune position pour l'instant.<br>Tu as <b>${eur2(c.cash)}</b> à investir.</p><button class="btn" data-view-go="market">Aller au marché</button></div>`}
+    </section>
+    ${c.closed.length ? `<section class="card" aria-labelledby="h-closed"><header><h2 id="h-closed">Positions vendues</h2></header>${c.closed.map(p => `<div class="pf-row"><div><div class="nm">${esc(p.n)}</div><div class="small muted">${esc(p.t)}</div></div><div class="r num ${pfCls(p.real)}">${pfSg(p.real)}</div></div>`).join("")}</section>` : ""}
+  </div>`;
+}
+
+function pfListHTML() {
+  const q = norm(pfQuery), held = new Set(pfCompute().open.map(p => p.t));
+  const items = pfInst().filter(i => (pfCat === "Tous" || i[2] === pfCat) && (!q || norm(i.join(" ")).includes(q)));
+  if (!items.length) return `<p class="small muted">Rien trouvé. Tu peux l'ajouter juste en dessous.</p>`;
+  return items.map(i => `<div class="pf-row">
+    <div><div class="nm">${esc(i[1])}${held.has(i[0]) ? ' <span class="small muted">· en portefeuille</span>' : ""}</div><div class="small muted">${esc(i[0])} · ${esc(i[3])}${i[4] ? " · " + esc(i[4]) : ""}</div></div>
+    <div class="r row" style="gap:6px;flex-wrap:nowrap"><a class="small" style="font-weight:600;padding:8px 4px" href="https://www.google.com/search?q=${encodeURIComponent(i[1] + " " + i[0] + " cours bourse")}" target="_blank" rel="noopener">Cours ↗</a><button class="btn small" data-action="pf-buy" data-t="${esc(i[0])}">Acheter</button></div>
+  </div>`).join("");
+}
+function viewMarket() {
+  return `
+  <section class="card" aria-labelledby="h-mk">
+    <header><h2 id="h-mk">Marché</h2></header>
+    <p class="small muted">« Cours ↗ » ouvre une recherche : trouve le prix toi-même, puis saisis-le à l'achat. Les actions américaines, suisses et danoises ne sont pas cotées en euros : convertis le prix en € avant de le saisir. Tickers et ISIN à vérifier chez ton courtier ; la composition du CAC 40 et du BEL 20 change de temps en temps.</p>
+    <input id="pf-search" type="search" placeholder="Rechercher un nom, un ticker, un ISIN…" aria-label="Rechercher un titre" value="${esc(pfQuery)}">
+    <div class="pf-chips">${PF_CATS.map(k => `<button class="pf-chip" data-action="pf-cat" data-c="${k}" aria-pressed="${k === pfCat}">${k}</button>`).join("")}</div>
+    <div id="pf-list">${pfListHTML()}</div>
+  </section>
+  <section class="card" style="margin-top:16px" aria-labelledby="h-add">
+    <header><h2 id="h-add">Ajouter un titre qui n'est pas dans la liste</h2></header>
+    <form id="pf-add" class="form-grid">
+      <div class="field"><label for="pa-t">Ticker</label><input id="pa-t" type="text" maxlength="20" autocomplete="off" required></div>
+      <div class="field"><label for="pa-n">Nom</label><input id="pa-n" type="text" maxlength="80" autocomplete="off" required></div>
+      <div class="field"><label for="pa-p">Bourse / précision</label><input id="pa-p" type="text" maxlength="60" autocomplete="off" placeholder="ex. Nasdaq, Euronext Bruxelles"></div>
+      <div class="field" style="justify-content:flex-end"><button class="btn">Ajouter</button></div>
+    </form>
+  </section>`;
+}
+
+function viewJournal() {
+  const P = state.pf;
+  const ev = [...P.tx.map(x => ({ ...x, k: "tx" })), ...P.notes.map(n => ({ ...n, k: "note" }))]
+    .sort((a, b) => a.date > b.date ? -1 : a.date < b.date ? 1 : b.created - a.created);
+  const del = (k, id) => `<button class="btn small ghost" style="margin-top:6px" data-action="pf-del" data-k="${k}" data-id="${esc(id)}">Supprimer (erreur de saisie)</button>`;
+  return `
+  <section class="card" aria-labelledby="h-note">
+    <header><h2 id="h-note">Une actu, une réaction, une idée ?</h2></header>
+    <form id="pf-note">
+      <textarea id="pn-t" rows="3" maxlength="2000" aria-labelledby="h-note" placeholder="Ex. : Nvidia a chuté de 8 % après ses résultats. Je ne vends pas parce que…"></textarea>
+      <button class="btn" style="margin-top:10px">Noter dans le journal</button>
+    </form>
+  </section>
+  <section class="card" style="margin-top:16px" aria-labelledby="h-jr">
+    <header><h2 id="h-jr">Journal</h2></header>
+    ${ev.length ? ev.map(e => e.k === "note"
+      ? `<div class="pf-tl"><div class="small muted">${pfDate(e.date)} · Note</div><div>${esc(e.text)}</div>${del("notes", e.id)}</div>`
+      : `<div class="pf-tl" style="--dot:${e.type === "buy" ? "var(--good)" : "var(--critical)"}"><div class="small muted">${pfDate(e.date)} · ${e.type === "buy" ? "Achat" : "Vente"}</div>
+        <div><b>${esc(e.n)}</b> (${esc(e.t)}) : ${pfQty(e.qty)} × ${eur2(e.price)} + ${eur2(e.fee)} de frais = <b>${eur2(e.type === "buy" ? e.qty * e.price + +e.fee : e.qty * e.price - e.fee)}</b></div>
+        <p class="pf-why">« ${esc(e.reason)} »</p>${del("tx", e.id)}</div>`).join("")
+      : `<p class="small muted">Ton journal est vide. Chaque achat, vente ou note apparaîtra ici.</p>`}
+  </section>`;
+}
+
+function pfSettingsCard() {
+  const s = state.pf.settings;
+  return `
+    <section class="card" aria-labelledby="h-pfset">
+      <header><h2 id="h-pfset">Mon portefeuille virtuel</h2></header>
+      <p class="small muted">Argent fictif. À chaque achat ou vente, tu écris pourquoi. Les frais sont inclus dans ton prix de revient moyen (PRU).</p>
+      <div class="settings-grid">
+        <div class="field"><label for="pf-cap">Capital de départ</label><div class="input-euro"><input id="pf-cap" type="text" inputmode="decimal" data-pfset="capital" value="${s.capital}"></div></div>
+        <div class="field"><label for="pf-fee">Frais par ordre</label><div class="input-euro"><input id="pf-fee" type="text" inputmode="decimal" data-pfset="fee" value="${s.fee}"></div></div>
+        <div class="field"><label for="pf-start">Date de début</label><input id="pf-start" type="date" data-pfset="start" value="${s.start}"></div>
+      </div>
+    </section>`;
+}
+
+// fenêtres d'achat / vente / cours
+function pfOpen(html, onSubmit) {
+  const dlg = $("#pf-dialog");
+  dlg.innerHTML = html; dlg.showModal();
+  dlg.querySelector("[data-close]").addEventListener("click", () => dlg.close());
+  dlg.querySelector("form").addEventListener("submit", e => { e.preventDefault(); if (onSubmit()) dlg.close(); });
+}
+function pfTrade(t, type) {
+  const inst = pfFind(t) || [t, (state.pf.tx.find(x => x.t === t) || {}).n || t];
+  const c = pfCompute(), p = c.open.find(x => x.t === t), fee = +state.pf.settings.fee || 0;
+  pfOpen(`<form novalidate>
+    <h2>${type === "buy" ? "Acheter" : "Vendre"} ${esc(inst[1])}</h2>
+    <p class="small muted">${esc(t)}${p ? ` · tu détiens ${pfQty(p.qty)} part(s)` : ""} · cash ${eur2(c.cash)}</p>
+    <div class="form-grid">
+      <div class="field"><label for="pt-p">Prix par part (€)</label><input id="pt-p" type="text" inputmode="decimal" autocomplete="off" placeholder="le cours que tu as trouvé"></div>
+      <div class="field"><label for="pt-q">Quantité</label><input id="pt-q" type="text" inputmode="decimal" autocomplete="off" value="${type === "sell" && p ? +p.qty.toFixed(4) : ""}"></div>
+      <div class="field"><label for="pt-d">Date</label><input id="pt-d" type="date" value="${pfToday()}"></div>
+      <div class="field full"><label for="pt-r">Pourquoi ${type === "buy" ? "tu achètes" : "tu vends"} ?</label><textarea id="pt-r" rows="3" maxlength="1500" placeholder="Ton raisonnement, en une ou deux phrases"></textarea></div>
+    </div>
+    <div class="pf-sum" id="pt-s">Saisis le prix et la quantité.</div><div class="pf-err" id="pt-e" role="alert"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn ghost" data-close>Annuler</button><button class="btn">${type === "buy" ? "Confirmer l'achat" : "Confirmer la vente"}</button></div>
+  </form>`, () => {
+    const pr = num($("#pt-p").value), q = num($("#pt-q").value), r = $("#pt-r").value.trim(), d = $("#pt-d").value || pfToday(), er = $("#pt-e");
+    if (!(pr > 0)) { er.textContent = "Le prix doit être un nombre positif."; return false; }
+    if (!(q > 0)) { er.textContent = "La quantité doit être positive."; return false; }
+    if (!r) { er.textContent = "Écris pourquoi : c'est la règle du jeu."; return false; }
+    if (type === "buy" && q * pr + fee > c.cash + 1e-6) { er.textContent = `Pas assez de cash : il te reste ${eur2(c.cash)}.`; return false; }
+    if (type === "sell" && (!p || q > p.qty + 1e-9)) { er.textContent = "Tu ne peux pas vendre plus que ce que tu détiens."; return false; }
+    state.pf.tx.push({ id: pfId(), type, t, n: inst[1], qty: q, price: pr, fee, date: d, reason: r, created: Date.now() });
+    save(); rerender(); toast(type === "buy" ? "Achat enregistré." : "Vente enregistrée.");
+    return true;
+  });
+  const upd = () => {
+    const pr = num($("#pt-p").value), q = num($("#pt-q").value);
+    if (!(pr > 0 && q > 0)) { $("#pt-s").textContent = "Saisis le prix et la quantité."; return; }
+    const tot = type === "buy" ? q * pr + fee : q * pr - fee;
+    $("#pt-s").textContent = `${type === "buy" ? "Coût total" : "Tu reçois"} ${eur2(tot)} (frais ${eur2(fee)}) · cash après : ${eur2(type === "buy" ? c.cash - tot : c.cash + tot)}`;
+  };
+  $("#pt-p").addEventListener("input", upd); $("#pt-q").addEventListener("input", upd); upd();
+}
+function pfPrice(t) {
+  const p = pfCompute().open.find(x => x.t === t); if (!p) return;
+  pfOpen(`<form novalidate>
+    <h2>Nouveau cours : ${esc(p.n)}</h2>
+    <p class="small muted">Dernier : ${eur2(p.last.price)} le ${pfDate(p.last.date)}</p>
+    <div class="form-grid">
+      <div class="field"><label for="pp-p">Cours actuel par part (€)</label><input id="pp-p" type="text" inputmode="decimal" autocomplete="off"></div>
+      <div class="field"><label for="pp-d">Date</label><input id="pp-d" type="date" value="${pfToday()}"></div>
+    </div>
+    <div class="pf-err" id="pp-e" role="alert"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn ghost" data-close>Annuler</button><button class="btn">Enregistrer</button></div>
+  </form>`, () => {
+    const pr = num($("#pp-p").value);
+    if (!(pr > 0)) { $("#pp-e").textContent = "Saisis un nombre positif."; return false; }
+    state.pf.prices[t] = { price: pr, date: $("#pp-d").value || pfToday(), ts: Date.now() };
+    save(); rerender(); toast("Cours mis à jour.");
+    return true;
+  });
+}
+// résumé texte à coller dans la conversation avec Claude
+function pfSummary() {
+  const P = state.pf, c = pfCompute();
+  const L = [`Mon portefeuille virtuel au ${pfDate(pfToday())} (départ ${eur2(c.cap)} le ${pfDate(P.settings.start)}, frais ${eur2(P.settings.fee)}/ordre)`,
+    `Valeur totale : ${eur2(c.total)} (${pfSg(c.perf)}, ${pfPc(c.perfp)}) · cash ${eur2(c.cash)} · gains réalisés ${pfSg(c.real)}`, "", "Positions :"];
+  c.open.forEach(p => L.push(`- ${p.n} (${p.t}) : ${pfQty(p.qty)} parts, PRU ${eur2(p.cost / p.qty)}, dernier cours ${eur2(p.last.price)} le ${pfDate(p.last.date)}, valeur ${eur2(p.val)} (${pfSg(p.pl)}, ${pfPc(p.plp)})`));
+  if (!c.open.length) L.push("- aucune");
+  L.push("", "Journal :");
+  [...P.tx.map(x => ({ ...x, k: "tx" })), ...P.notes.map(n => ({ ...n, k: "note" }))]
+    .sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.created - b.created)
+    .forEach(e => L.push(e.k === "note" ? `- ${pfDate(e.date)} · note : ${e.text}` : `- ${pfDate(e.date)} · ${e.type === "buy" ? "achat" : "vente"} ${e.n} (${e.t}) : ${pfQty(e.qty)} × ${eur2(e.price)}. Pourquoi : ${e.reason}`));
+  return L.join("\n");
+}
+async function pfCopy() {
+  const txt = pfSummary();
+  try { await navigator.clipboard.writeText(txt); toast("Copié ! Colle-le dans ta conversation avec Claude."); }
+  catch (e) {
+    pfOpen(`<form><h2>Résumé pour le bilan</h2><p class="small muted">Sélectionne tout le texte et copie-le.</p><textarea rows="12" readonly>${esc(txt)}</textarea><div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" data-close>Fermer</button></div></form>`, () => true);
+  }
+}
+document.addEventListener("submit", e => {
+  if (e.target.id === "pf-add") {
+    e.preventDefault();
+    const t = $("#pa-t").value.trim().toUpperCase(), n = $("#pa-n").value.trim();
+    if (!t || !n) { toast("Indique au moins le ticker et le nom."); return; }
+    state.pf.custom = state.pf.custom.filter(c => c.t !== t); state.pf.custom.push({ t, n, p: $("#pa-p").value.trim() });
+    pfCat = "Mes ajouts"; save(); rerender(); toast("Titre ajouté dans « Mes ajouts ».");
+  }
+  if (e.target.id === "pf-note") {
+    e.preventDefault();
+    const t = $("#pn-t").value.trim(); if (!t) return;
+    state.pf.notes.push({ id: pfId(), text: t, date: pfToday(), created: Date.now() });
+    save(); rerender(); toast("Note ajoutée au journal.");
+  }
+});
+document.addEventListener("input", e => { if (e.target.id === "pf-search") { pfQuery = e.target.value; $("#pf-list").innerHTML = pfListHTML(); } });
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-view-go]"); if (g) { go(g.dataset.viewGo); return; }
+  const el = e.target.closest("[data-action^='pf-'],[data-action='open-pf']"); if (!el) return;
+  const a = el.dataset.action;
+  if (a === "open-pf") go("pf");
+  else if (a === "pf-buy" || a === "pf-sell") pfTrade(el.dataset.t, a === "pf-buy" ? "buy" : "sell");
+  else if (a === "pf-price") pfPrice(el.dataset.t);
+  else if (a === "pf-cat") { pfCat = el.dataset.c; rerender(); }
+  else if (a === "pf-copy") pfCopy();
+  else if (a === "pf-del") {
+    const k = el.dataset.k, id = el.dataset.id;
+    if (!confirm(k === "tx" ? "Supprimer cette opération ? Ton cash et tes positions seront recalculés." : "Supprimer cette note ?")) return;
+    state.pf[k] = state.pf[k].filter(x => x.id !== id); save(); rerender(); toast("Supprimé.");
+  }
+});
+document.addEventListener("change", e => {
+  const k = e.target.dataset && e.target.dataset.pfset; if (!k) return;
+  if (k === "start") { if (e.target.value) state.pf.settings.start = e.target.value; }
+  else { const v = num(e.target.value); if (!isFinite(v) || v < 0 || (k === "capital" && v < 100)) { toast("Montant invalide."); rerender(); return; } state.pf.settings[k] = v; }
+  save(); toast("Réglage du portefeuille enregistré.");
+});
+
+const VIEWS = { home: viewHome, dash: viewDash, update: viewUpdate, spend: viewSpend, jobs: viewJobs, settings: viewSettings, pf: viewPf, market: viewMarket, journal: viewJournal };
 
 /* ---------- Navigation : le menu change selon la partie de l'appli ---------- */
 const NI = {
@@ -1334,16 +1656,20 @@ const NI = {
   list: '<path d="M4 6h16M4 12h16M4 18h10"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
   flower: '<circle cx="12" cy="7" r="3"/><circle cx="12" cy="17" r="3"/><circle cx="7" cy="12" r="3"/><circle cx="17" cy="12" r="3"/>',
+  trend: '<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+  book: '<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M9 8h6M9 12h6"/>',
   bag: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/>',
 };
 // [vue (ou action), libellé, icône, libellé court pour téléphone]
 const NAVS = {
-  home:    [["home", "Accueil", "home"], ["dash", "Épargne", "flower"], ["jobs", "Candidatures", "bag"], ["settings", "Réglages", "gear"]],
+  home:    [["home", "Accueil", "home"], ["dash", "Épargne", "flower"], ["jobs", "Candidatures", "bag"], ["pf", "Bourse", "trend"], ["settings", "Réglages", "gear"]],
   epargne: [["home", "Accueil", "home"], ["dash", "Tableau de bord", "chart", "Tableau"], ["update", "Mon mois", "plus"], ["spend", "Dépenses", "list"], ["settings", "Réglages", "gear"]],
   jobs:    [["home", "Accueil", "home"], ["jobs", "Candidatures", "bag"], ["@job-new", "Ajouter", "plus"], ["settings", "Réglages", "gear"]],
+  bourse:  [["home", "Accueil", "home"], ["pf", "Portefeuille", "trend", "Bourse"], ["market", "Marché", "search"], ["journal", "Journal", "book"], ["settings", "Réglages", "gear"]],
 };
-const SECTION_OF = { home: "home", dash: "epargne", update: "epargne", spend: "epargne", jobs: "jobs" };
-const BRAND = { home: "Mon carnet", epargne: "Mon épargne", jobs: "Mes candidatures" };
+const SECTION_OF = { home: "home", dash: "epargne", update: "epargne", spend: "epargne", jobs: "jobs", pf: "bourse", market: "bourse", journal: "bourse" };
+const BRAND = { home: "Mon carnet", epargne: "Mon épargne", jobs: "Mes candidatures", bourse: "Ma bourse" };
 let section = "home";
 function renderNav() {
   $("#tabs").innerHTML = NAVS[section].map(([v, lab, ic, short]) => {
@@ -1522,7 +1848,7 @@ function loadDemo() {
   if ((state.transactions.length || balanceEntries().length) && !state.demo) {
     if (!confirm("Tu as déjà des données. Le mode exemple va les remplacer. Pense à sauvegarder avant. Continuer ?")) return;
   }
-  const s = defaultState(); s.demo = true; s.jobs = state.jobs; s.jobSettings = state.jobSettings; s.lastBackup = state.lastBackup;
+  const s = defaultState(); s.demo = true; s.jobs = state.jobs; s.jobSettings = state.jobSettings; s.pf = state.pf; s.lastBackup = state.lastBackup;
   s.balances = { "2027-02": 350, "2027-03": 700, "2027-04": 1020, "2027-05": 1290 };
   let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
   const tx = [];
@@ -1577,7 +1903,7 @@ document.addEventListener("click", e => {
     else { setJobStatus(j, a === "job-relaunched" ? "relaunched" : "noreply"); toast(a === "job-relaunched" ? `${j.company} : relancée aujourd'hui. Je te redirai si rien ne bouge.` : `${j.company} classée « Sans réponse ».`); }
     save(); rerender();
   }
-  else if (a === "clear-demo") { if (confirm("Effacer les données d'exemple de l'épargne ?")) { const keep = { jobs: state.jobs, jobSettings: state.jobSettings, lastBackup: state.lastBackup }; state = Object.assign(defaultState(), keep); save(); go("dash"); } }
+  else if (a === "clear-demo") { if (confirm("Effacer les données d'exemple de l'épargne ?")) { const keep = { jobs: state.jobs, jobSettings: state.jobSettings, pf: state.pf, lastBackup: state.lastBackup }; state = Object.assign(defaultState(), keep); save(); go("dash"); } }
   else if (a === "go-update") go("update");
   else if (a === "go-settings") go("settings");
   else if (a === "go-unk") { onlyUnk = true; const u = state.transactions.find(t => t.cat === "aclasser"); if (u) spendMonth = u.date.slice(0, 7); go("spend"); }
@@ -1585,7 +1911,7 @@ document.addEventListener("click", e => {
   else if (a === "export-csv") exportCSV();
   else if (a === "restore") $("#backup-input").click();
   else if (a === "pick-csv") { e.preventDefault(); $("#csv-input").click(); }
-  else if (a === "reset") { if (confirm("Tout effacer définitivement : épargne ET candidatures ? (Fais d'abord une sauvegarde si tu veux pouvoir revenir en arrière.)")) { state = defaultState(); save(); go("home"); toast("Toutes les données ont été effacées."); } }
+  else if (a === "reset") { if (confirm("Tout effacer définitivement : épargne, candidatures ET portefeuille virtuel ? (Fais d'abord une sauvegarde si tu veux pouvoir revenir en arrière.)")) { state = defaultState(); save(); go("home"); toast("Toutes les données ont été effacées."); } }
   else if (a === "save-balance") {
     const m = $("#bal-month").value, v = num($("#bal-value").value);
     if (!isFinite(v)) { toast("Entre un montant, par exemple 1250 ou 1 250,50."); $("#bal-value").focus(); return; }

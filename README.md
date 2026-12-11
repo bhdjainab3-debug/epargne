@@ -1,9 +1,10 @@
 # 🌸 Mon carnet
 
-Une petite application avec **deux parties**, accessibles depuis l'écran d'accueil :
+Une petite application avec **trois parties**, accessibles depuis l'écran d'accueil :
 
 - **🌸 Épargne** : suivre ton épargne vers un objectif, en te demandant le moins d'effort possible, une fois par mois.
 - **💼 Candidatures** : suivre tes candidatures de stage et ne jamais oublier une relance.
+- **📈 Bourse** : un portefeuille virtuel (argent fictif) pour t'entraîner à investir, avec un journal de tes décisions.
 
 ## Partie Épargne
 
@@ -90,3 +91,14 @@ Dans chaque partie, clique sur **« Voir un exemple »** : l'appli se remplit de
 | `manifest.webmanifest`, `icon-*.png` | Nom et icône pour l'écran d'accueil de l'iPhone |
 | `sw.js` | Permet d'ouvrir l'appli sans connexion internet |
 | `exemple-releve-ing.csv` | Un faux relevé ING pour tester l'import |
+
+## Partie Bourse (portefeuille virtuel)
+
+- **Argent fictif** : 5 000 € au départ, 2 € de frais par ordre (modifiable dans **Réglages**).
+- **Marché** : environ 140 ETF et actions (Belgique, France, Espagne, Europe, États-Unis). « Cours ↗ » lance une recherche : tu trouves le prix toi-même et tu le saisis à l'achat. Tu peux ajouter n'importe quel titre manquant.
+- **Chaque achat ou vente demande un « pourquoi »** : c'est ce raisonnement qu'on relit aux bilans.
+- **Portefeuille** : valeur totale, performance, cash, prix de revient moyen (frais inclus) et plus ou moins-value par position. « Mettre à jour le cours » pour suivre l'évolution.
+- **Journal** : toutes tes opérations et tes notes (actus, réactions).
+- **Copier pour le bilan avec Claude** : copie un résumé complet à coller dans la conversation.
+
+La sauvegarde (Réglages → Sauvegarder) contient aussi ton portefeuille.
