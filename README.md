@@ -1,6 +1,11 @@
-# 🌸 Mon épargne
+# 🌸 Mon carnet
 
-Une petite application pour suivre ton épargne vers un objectif. Sa mission : **te demander le moins d'effort possible, une fois par mois.**
+Une petite application avec **deux parties**, accessibles depuis l'écran d'accueil :
+
+- **🌸 Épargne** : suivre ton épargne vers un objectif, en te demandant le moins d'effort possible, une fois par mois.
+- **💼 Candidatures** : suivre tes candidatures de stage et ne jamais oublier une relance.
+
+## Partie Épargne
 
 - Tu entres le **solde de ton compte épargne** (un seul champ).
 - Tu importes le **relevé CSV de ta banque** : les dépenses sont classées automatiquement par catégorie, et l'appli retient tes corrections.
@@ -29,7 +34,7 @@ L'appli est une page web. Pour l'ouvrir sur iPhone, il lui faut une adresse (un 
 
 1. Ouvre le lien ci-dessus dans **Safari** (pas dans Chrome).
 2. Touche le bouton **Partager** (le carré avec une flèche vers le haut).
-3. Choisis **Sur l'écran d'accueil**, puis **Ajouter**.
+3. Choisis **Sur l'écran d'accueil**, puis **Ajouter**. (Si tu avais déjà ajouté l'ancienne version « Épargne », supprime l'icône et ajoute-la à nouveau pour avoir le nouveau nom « Carnet ». Tes données ne sont pas touchées.)
 4. Une icône de fleur rose 🌸 apparaît : à partir de maintenant, **ouvre toujours l'appli depuis cette icône**.
 
 > 💡 Sur iPhone, l'appli ouverte depuis l'icône et l'appli ouverte dans Safari ont chacune leur propre mémoire. Utilise toujours l'icône pour retrouver tes données.
@@ -63,15 +68,25 @@ C'est tout. Le tableau de bord se met à jour tout seul.
 
 Tout se modifie dans **Réglages** : objectif, date limite, début du suivi, revenus prévus mois par mois, noms des catégories, règles de classement.
 
+## Partie Candidatures
+
+- **+ Ajouter** : entreprise et poste (obligatoires), puis si tu veux : ville, lien de l'offre, contact (nom + e-mail), date d'envoi, dates du stage, rémunération, notes.
+- **Statuts** : À envoyer → Envoyée → Relancée → Entretien 1 → Entretien 2 / test → Offre reçue → Acceptée / Refusée / Sans réponse. Tu changes le statut directement dans la liste, en un geste. L'appli garde l'historique avec les dates.
+- **Relances** : si une candidature reste « Envoyée » ou « Relancée » (ou s'il n'y a pas de nouvelles après un entretien) pendant **10 jours**, une alerte apparaît. Si tu as noté l'e-mail du contact, le bouton **« Écrire l'e-mail »** ouvre ta messagerie avec un message de relance déjà rédigé. Le délai se change dans **Réglages**.
+- **En haut de la page** : candidatures envoyées, en attente de réponse, entretiens, taux de réponse. Les filtres (En cours, À envoyer, À relancer, Terminées) et la recherche t'aident à t'y retrouver.
+- **Réglages → Exporter mes candidatures** : un fichier qui s'ouvre dans Excel.
+
+La sauvegarde (Réglages → Sauvegarder) contient **à la fois** ton épargne et tes candidatures.
+
 ## Essayer tout de suite
 
-Avant février 2027, clique sur **« Voir un exemple »** dans le tableau de bord : l'appli se remplit de données inventées pour que tu puisses explorer. Tu peux aussi importer le fichier `exemple-releve-ing.csv` (un faux relevé ING) pour voir le classement automatique en action. Ensuite, **« Effacer l'exemple et commencer »**.
+Dans chaque partie, clique sur **« Voir un exemple »** : l'appli se remplit de données inventées pour que tu puisses explorer. Tu peux aussi importer le fichier `exemple-releve-ing.csv` (un faux relevé ING) pour voir le classement automatique en action. Ensuite, **« Effacer l'exemple et commencer »**.
 
 ## Les fichiers du projet
 
 | Fichier | À quoi il sert |
 |---|---|
-| `index.html` | Toute l'appli (affichage + calculs) |
+| `index.html` | Toute l'appli : épargne + candidatures (affichage + calculs) |
 | `manifest.webmanifest`, `icon-*.png` | Nom et icône pour l'écran d'accueil de l'iPhone |
 | `sw.js` | Permet d'ouvrir l'appli sans connexion internet |
 | `exemple-releve-ing.csv` | Un faux relevé ING pour tester l'import |

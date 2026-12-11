@@ -1,7 +1,7 @@
 {
-  "name": "Mon épargne",
-  "short_name": "Épargne",
-  "description": "Suivi d'épargne personnel. Les données restent sur l'appareil.",
+  "name": "Mon carnet",
+  "short_name": "Carnet",
+  "description": "Suivi d'épargne et de candidatures de stage. Les données restent sur l'appareil.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
